@@ -1,3 +1,869 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DECOR ERP Demo</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#17243a;font:15px system-ui}header,main{padding:18px;max-width:1200px;margin:auto}header{background:#142b49;color:white}nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}button,select,input,textarea{font:inherit;padding:10px;border:1px solid #cbd5e1;border-radius:8px}button{cursor:pointer;background:#146b65;color:white;border:0}button.secondary{background:#52647a}button.danger{background:#a33}section,article{background:white;padding:16px;border-radius:12px;margin:12px 0}h1,h2,h3{margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.grid article{margin:0}.num{font-size:24px;font-weight:bold}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{text-align:left;padding:12px;border-bottom:1px solid #e2e8f0}label{display:grid;gap:5px;margin:10px 0}dialog{border:0;border-radius:14px;width:min(95%,540px);max-height:90vh;overflow:auto}dialog::backdrop{background:#0007}.warn{color:#b45309}.actions{display:flex;gap:6px;flex-wrap:wrap}small{color:#64748b}progress{width:100%}input,select,textarea{max-width:100%;min-width:0}#role{color:#17243a}a{color:#146b65}
-</style><header><h1>DECOR ERP · Demo</h1><label>Vai trò thử nghiệm<select id="role"><option>Quản trị</option><option>Quản lý dự án</option><option>Kế toán</option><option>Thủ kho</option></select></label><nav id="nav"></nav></header><main id="main"></main><dialog id="dlg"><form id="form"><h2 id="ft"></h2><div id="fields"></div><p id="err" class="warn"></p><div class="actions"><button type="submit">Lưu</button><button type="button" class="secondary" onclick="dlg.close()">Hủy</button></div></form></dialog><script src="app.js"></script><script src="extra.js"></script></html>
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Điều phối sự kiện</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 100%/1.55 system-ui, sans-serif;
+      color: #172833;
+      background: #eef3f6;
+      --accent: #096657;
+      --border: #cad7df;
+      --danger: #a32636;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { background: #122c3a; color: white; }
+    .shell { max-width: 72rem; margin: auto; padding: 1rem; }
+    header h1 { margin: 0 0 1rem; font-size: clamp(1.5rem, 5vw, 2.2rem); }
+    nav, .actions, .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .6rem;
+      align-items: center;
+    }
+    .card-head { justify-content: space-between; }
+    h2, h3, p { margin: 0 0 .65rem; }
+    .card-head h2, .card-head h3 { margin: 0; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+      gap: .85rem;
+      margin: .85rem 0 1.2rem;
+    }
+    .card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: .85rem;
+      padding: 1rem;
+      overflow-wrap: anywhere;
+    }
+    .stack { display: grid; gap: .85rem; margin: .85rem 0 1.2rem; }
+    .value { display: block; font-size: 1.35rem; font-weight: 750; }
+    .muted { color: #425c6a; }
+    .warn { color: var(--danger); font-weight: 700; }
+    button, input, select { font: inherit; }
+    button {
+      min-height: 2.75rem;
+      border: 1px solid var(--border);
+      border-radius: .55rem;
+      background: white;
+      color: #172833;
+      padding: .45rem .8rem;
+      cursor: pointer;
+    }
+    button.primary, nav [aria-current="page"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+    button.danger { color: var(--danger); }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid #317dc0;
+      outline-offset: 2px;
+    }
+    progress { width: 100%; height: .95rem; accent-color: var(--accent); }
+    .entries { list-style: none; padding: 0; margin: 0; }
+    .entries li { border-top: 1px solid var(--border); padding: .65rem 0; }
+    dialog {
+      width: min(35rem, calc(100% - 2rem));
+      max-height: 90dvh;
+      padding: 1.15rem;
+      border: 1px solid var(--border);
+      border-radius: .9rem;
+      color: inherit;
+    }
+    dialog::backdrop { background: #122c3ab3; }
+    .fields { display: grid; gap: .7rem; margin: .9rem 0; }
+    label { display: grid; gap: .2rem; font-weight: 600; }
+    input, select {
+      width: 100%;
+      min-width: 0;
+      min-height: 2.75rem;
+      padding: .45rem .55rem;
+      border: 1px solid #829ba9;
+      border-radius: .4rem;
+      background: white;
+      color: inherit;
+    }
+    #notice:empty, #form-error:empty, #preview:empty { display: none; }
+    #notice, #preview { padding: .65rem; background: #e2f1ed; border-radius: .5rem; }
+    @media (max-width: 35rem) {
+      .grid { grid-template-columns: 1fr; }
+      .actions > button { flex: 1 1 auto; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="shell">
+    <h1>Điều phối sự kiện</h1>
+    <nav aria-label="Điều hướng chính">
+      <button type="button" data-page="overview">Tổng quan</button>
+      <button type="button" data-page="projects">Dự án</button>
+      <button type="button" data-page="inventory">Kho</button>
+      <button type="button" data-page="backup">Sao lưu</button>
+    </nav>
+  </div>
+</header>
+<main class="shell">
+  <p id="notice" role="status"></p>
+  <div id="view"></div>
+</main>
+<dialog id="dialog" aria-labelledby="form-title">
+  <form id="editor">
+    <h2 id="form-title"></h2>
+    <div id="fields" class="fields"></div>
+    <p id="preview" aria-live="polite"></p>
+    <p id="form-error" class="warn" role="alert"></p>
+    <div class="actions">
+      <button class="primary" type="submit">Lưu</button>
+      <button id="cancel" type="button">Hủy</button>
+    </div>
+  </form>
+</dialog>
+<input id="backup-file" type="file" accept=".json,application/json" hidden>
+
+<script>
+'use strict';
+
+const STORAGE_KEY = 'dieu-phoi-su-kien-v1';
+const STATUS = ['Chưa bắt đầu', 'Đang làm', 'Hoàn thành'];
+const VND = new Intl.NumberFormat('vi-VN', {
+  style: 'currency', currency: 'VND'
+});
+const QUANTITY = new Intl.NumberFormat('vi-VN', {
+  maximumFractionDigits: 3
+});
+const PERCENT = new Intl.NumberFormat('vi-VN', {
+  style: 'percent', maximumFractionDigits: 1
+});
+
+const view = document.querySelector('#view');
+const notice = document.querySelector('#notice');
+const dialog = document.querySelector('#dialog');
+const editor = document.querySelector('#editor');
+const fields = document.querySelector('#fields');
+const preview = document.querySelector('#preview');
+const formError = document.querySelector('#form-error');
+const backupFile = document.querySelector('#backup-file');
+
+let page = 'overview';
+let selectedProject = null;
+let data = emptyData();
+let rawData = null;
+let canReadStorage = true;
+let submitForm = null;
+
+function emptyData() {
+  return { version: 1, projects: [], entries: [], materials: [], movements: [] };
+}
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+function today() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+function showDate(value) {
+  return value.split('-').reverse().join('/');
+}
+
+function validDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value && value >= '0001-01-01';
+}
+
+function id() {
+  const bytes = new Uint32Array(4);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, value => value.toString(16).padStart(8, '0')).join('');
+}
+
+function hasText(value) {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function whole(value, min = 0) {
+  return Number.isSafeInteger(value) && value >= min;
+}
+
+// Số lượng được lưu theo phần nghìn để tránh sai số khi cộng/trừ tồn kho.
+function formatQty(value) {
+  return QUANTITY.format(value / 1000);
+}
+
+function stock(materialId, source = data) {
+  return source.movements
+    .filter(move => move.materialId === materialId)
+    .reduce((balance, move) =>
+      balance + (move.type === 'in' ? move.quantity : -move.quantity), 0);
+}
+
+function issueCost(quantity, price) {
+  const rounded = (BigInt(quantity) * BigInt(price) + 500n) / 1000n;
+  assert(rounded <= BigInt(Number.MAX_SAFE_INTEGER), 'Chi phí xuất kho vượt giới hạn.');
+  return Number(rounded);
+}
+
+function addMoney(sum, amount) {
+  const result = sum + amount;
+  assert(whole(result), 'Tổng số tiền vượt giới hạn.');
+  return result;
+}
+
+// Một lần xuất được lưu đúng một lần. Tổng chi đọc trực tiếp từ lịch sử kho.
+function totals(projectId, source = data) {
+  let income = 0;
+  let expense = 0;
+  for (const entry of source.entries) {
+    if (projectId !== null && entry.projectId !== projectId) continue;
+    if (entry.type === 'income') income = addMoney(income, entry.amount);
+    else expense = addMoney(expense, entry.amount);
+  }
+  for (const movement of source.movements) {
+    if (movement.type !== 'out' || movement.projectId === null) continue;
+    if (projectId !== null && movement.projectId !== projectId) continue;
+    expense = addMoney(expense, movement.cost);
+  }
+  return { income, expense, profit: income - expense };
+}
+
+function completedProfit(source = data) {
+  let income = 0;
+  let expense = 0;
+  for (const project of source.projects.filter(project => project.status === STATUS[2])) {
+    const result = totals(project.id, source);
+    income = addMoney(income, result.income);
+    expense = addMoney(expense, result.expense);
+  }
+  return income - expense;
+}
+
+// Kiểm tra cả cấu trúc tệp, liên kết dữ liệu và tồn kho từng lần nhập/xuất.
+function validate(source) {
+  assert(source && source.version === 1, 'Phiên bản bản sao lưu không được hỗ trợ.');
+  const ids = new Set();
+  for (const key of ['projects', 'entries', 'materials', 'movements']) {
+    assert(Array.isArray(source[key]), `Thiếu danh sách ${key} trong dữ liệu.`);
+    for (const row of source[key]) {
+      assert(row && hasText(row.id) && !ids.has(row.id), 'Có mã bản ghi trống hoặc trùng.');
+      ids.add(row.id);
+    }
+  }
+
+  const projects = new Set();
+  for (const p of source.projects) {
+    assert(hasText(p.name) && hasText(p.client) && validDate(p.start) &&
+      validDate(p.end) && p.end >= p.start && whole(p.budget) &&
+      STATUS.includes(p.status) && whole(p.progress) && p.progress <= 100 &&
+      (p.status !== STATUS[2] || p.progress === 100), 'Có dự án không hợp lệ.');
+    projects.add(p.id);
+  }
+
+  for (const entry of source.entries) {
+    assert(projects.has(entry.projectId) &&
+      ['income', 'expense'].includes(entry.type) && validDate(entry.date) &&
+      whole(entry.amount, 1) && hasText(entry.group) &&
+      typeof entry.note === 'string', 'Có khoản thu chi không hợp lệ.');
+  }
+
+  const balances = new Map();
+  for (const material of source.materials) {
+    assert(hasText(material.name) && hasText(material.unit) && whole(material.price) &&
+      whole(material.minimum), 'Có vật liệu không hợp lệ.');
+    balances.set(material.id, 0);
+  }
+
+  for (const move of source.movements) {
+    assert(balances.has(move.materialId) && ['in', 'out'].includes(move.type) &&
+      validDate(move.date) && whole(move.quantity, 1), 'Có lần nhập/xuất không hợp lệ.');
+    const before = balances.get(move.materialId);
+    const after = before + (move.type === 'in' ? move.quantity : -move.quantity);
+    assert(whole(after), 'Lịch sử kho có lượng xuất vượt tồn hoặc số lượng quá lớn.');
+    if (move.type === 'out') {
+      assert((move.projectId === null || projects.has(move.projectId)) &&
+        hasText(move.projectName) && whole(move.price) &&
+        move.cost === issueCost(move.quantity, move.price), 'Có chi phí xuất kho không hợp lệ.');
+    }
+    balances.set(move.materialId, after);
+  }
+
+  totals(null, source);
+  return source;
+}
+
+function setNotice(message) {
+  notice.textContent = message;
+}
+
+function loadData() {
+  try {
+    rawData = localStorage.getItem(STORAGE_KEY);
+    canReadStorage = true;
+  } catch {
+    canReadStorage = false;
+    setNotice('Trình duyệt đang chặn bộ nhớ. Hãy mở tệp bằng trình duyệt cho phép lưu dữ liệu.');
+    return;
+  }
+  try {
+    data = rawData === null ? emptyData() : validate(JSON.parse(rawData));
+  } catch {
+    data = emptyData();
+    setNotice('Dữ liệu đang lưu bị lỗi. Hãy vào Sao lưu để nhập một bản sao hợp lệ.');
+  }
+}
+
+// Chỉ cập nhật màn hình sau khi trình duyệt đã lưu thành công toàn bộ thay đổi.
+function save(next, replacing = false) {
+  validate(next);
+  assert(canReadStorage, 'Trình duyệt chưa cho phép lưu dữ liệu.');
+  let current;
+  try {
+    current = localStorage.getItem(STORAGE_KEY);
+  } catch {
+    throw new Error('Không đọc được bộ nhớ trình duyệt.');
+  }
+  if (current !== rawData) {
+    loadData();
+    render();
+    throw new Error('Dữ liệu vừa đổi ở tab khác. Hãy đóng biểu mẫu và mở lại để lấy dữ liệu mới.');
+  }
+  assert(replacing || rawData === null || dataIsValid(),
+    'Dữ liệu đang lưu bị lỗi. Hãy nhập một bản sao hợp lệ trước khi tiếp tục.');
+  const serialized = JSON.stringify(next);
+  try {
+    localStorage.setItem(STORAGE_KEY, serialized);
+  } catch {
+    throw new Error('Không lưu được. Bộ nhớ trình duyệt có thể đã đầy hoặc bị chặn.');
+  }
+  rawData = serialized;
+  data = next;
+}
+
+function dataIsValid() {
+  try {
+    validate(JSON.parse(rawData));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Dùng textContent để nội dung do người dùng nhập luôn được hiển thị như văn bản.
+function element(tag, value = '', className = '') {
+  const node = document.createElement(tag);
+  node.textContent = value;
+  if (className) node.className = className;
+  return node;
+}
+
+function button(label, action, className = '') {
+  const node = element('button', label, className);
+  node.type = 'button';
+  node.addEventListener('click', action);
+  return node;
+}
+
+function group(className, ...children) {
+  const node = element('div', '', className);
+  node.append(...children);
+  return node;
+}
+
+function metric(label, value) {
+  return group('card', element('span', label), element('strong', value, 'value'));
+}
+
+function entriesList(lines, emptyText) {
+  if (lines.length === 0) return element('p', emptyText, 'muted');
+  const list = element('ul', '', 'entries');
+  for (const line of lines) list.append(element('li', line));
+  return list;
+}
+
+function render() {
+  for (const tab of document.querySelectorAll('[data-page]')) {
+    if (tab.dataset.page === page) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  }
+  view.replaceChildren();
+  if (page === 'overview') overview();
+  if (page === 'projects') projectPage();
+  if (page === 'inventory') inventory();
+  if (page === 'backup') backupPage();
+}
+
+function overview() {
+  const result = totals(null);
+  const metrics = STATUS.map(status =>
+    metric(status, data.projects.filter(project => project.status === status).length));
+  metrics.push(metric('Tổng thu', VND.format(result.income)));
+  metrics.push(metric('Tổng chi', VND.format(result.expense)));
+  metrics.push(metric('Lợi nhuận dự án hoàn thành', VND.format(completedProfit())));
+
+  const low = data.materials.filter(material => stock(material.id) <= material.minimum);
+  const lines = low.map(material =>
+    `${material.name} · Còn ${formatQty(stock(material.id))} ${material.unit}`);
+  view.append(
+    element('h2', 'Tổng quan'),
+    group('grid', ...metrics),
+    group('card', element('h3', 'Vật liệu sắp hết'),
+      entriesList(lines, 'Chưa có vật liệu chạm ngưỡng cảnh báo.'))
+  );
+}
+
+function projectProgress(project) {
+  const bar = document.createElement('progress');
+  bar.max = 100;
+  bar.value = project.progress;
+  bar.setAttribute('aria-label', `Tiến độ ${project.progress}%`);
+  const content = group('', element('p', `Tiến độ ${project.progress}%`), bar);
+  if (project.status !== STATUS[2] && project.end < today()) {
+    content.append(element('p', 'Trễ hạn', 'warn'));
+  }
+  return content;
+}
+
+function projectPage() {
+  const project = data.projects.find(item => item.id === selectedProject);
+  if (project) {
+    projectDetail(project);
+    return;
+  }
+
+  view.append(group('card-head', element('h2', 'Dự án'),
+    button('Thêm dự án', () => projectForm(), 'primary')));
+  const cards = data.projects.map(item => group('card',
+    element('h3', item.name),
+    element('p', `${item.client} · ${item.status}`, 'muted'),
+    element('p', `${showDate(item.start)} đến ${showDate(item.end)}`),
+    projectProgress(item),
+    button('Mở dự án', () => {
+      selectedProject = item.id;
+      render();
+    })
+  ));
+  view.append(cards.length
+    ? group('grid', ...cards)
+    : group('stack', element('p', 'Chưa có dự án. Bấm Thêm dự án để bắt đầu.', 'muted')));
+}
+
+function projectDetail(project) {
+  const result = totals(project.id);
+  const metrics = [
+    metric('Tổng thu', VND.format(result.income)),
+    metric('Tổng chi', VND.format(result.expense))
+  ];
+
+  if (project.status === STATUS[2]) {
+    metrics.push(metric('Lợi nhuận', VND.format(result.profit)));
+    metrics.push(metric('Tỷ lệ lợi nhuận', result.income
+      ? PERCENT.format(result.profit / result.income)
+      : 'Không áp dụng'));
+  }
+
+  const records = data.entries.filter(entry => entry.projectId === project.id).map(entry => ({
+    date: entry.date,
+    text: `${entry.type === 'income' ? 'Thu' : 'Chi'} · ${VND.format(entry.amount)} · ` +
+      entry.group + (entry.note.trim() ? ` · ${entry.note}` : '')
+  }));
+  for (const move of data.movements.filter(item =>
+    item.type === 'out' && item.projectId === project.id)) {
+    const material = data.materials.find(item => item.id === move.materialId);
+    records.push({
+      date: move.date,
+      text: `Chi kho · ${VND.format(move.cost)} · ${material.name} · ` +
+        `${formatQty(move.quantity)} ${material.unit}`
+    });
+  }
+  records.sort((a, b) => b.date.localeCompare(a.date));
+
+  view.append(
+    button('Tất cả dự án', () => {
+      selectedProject = null;
+      render();
+    }),
+    group('stack', group('card',
+      element('h2', project.name),
+      element('p', `${project.client} · ${project.status}`, 'muted'),
+      element('p', `${showDate(project.start)} đến ${showDate(project.end)}`),
+      element('p', `Ngân sách ${VND.format(project.budget)}`),
+      projectProgress(project),
+      group('actions',
+        button('Ghi thu chi', () => entryForm(project.id), 'primary'),
+        button('Sửa dự án', () => projectForm(project)),
+        button('Xóa dự án', () => deleteProject(project), 'danger')
+      )
+    )),
+    group('grid', ...metrics),
+    group('card', element('h3', 'Lịch sử thu chi'),
+      entriesList(records.map(record => `${showDate(record.date)} · ${record.text}`),
+        'Chưa có giao dịch.'))
+  );
+}
+
+function deleteProject(project) {
+  const message = `Xóa dự án “${project.name}” và các khoản thu chi nhập tay? ` +
+    'Lịch sử xuất kho và số lượng tồn sẽ được giữ.';
+  if (!confirm(message)) return;
+  try {
+    save({
+      version: 1,
+      projects: data.projects.filter(item => item.id !== project.id),
+      entries: data.entries.filter(item => item.projectId !== project.id),
+      materials: data.materials,
+      movements: data.movements.map(move => move.projectId === project.id
+        ? Object.assign({}, move, { projectId: null, projectName: project.name })
+        : move)
+    });
+    selectedProject = null;
+    setNotice('Đã xóa dự án.');
+    render();
+  } catch (error) {
+    setNotice(error.message);
+  }
+}
+
+function inventory() {
+  view.append(group('card-head', element('h2', 'Kho'),
+    button('Thêm vật liệu', () => materialForm(), 'primary')));
+
+  const cards = data.materials.map(material => {
+    const balance = stock(material.id);
+    const card = group('card',
+      element('h3', material.name),
+      element('p', `Tồn ${formatQty(balance)} ${material.unit}`,
+        balance <= material.minimum ? 'warn' : ''),
+      element('p', `Đơn giá ${VND.format(material.price)} / ${material.unit}`),
+      element('p', `Ngưỡng cảnh báo ${formatQty(material.minimum)} ${material.unit}`, 'muted')
+    );
+    if (balance <= material.minimum) card.append(element('p', 'Sắp hết', 'warn'));
+    card.append(group('actions',
+      button('Nhập kho', () => movementForm(material.id, 'in')),
+      button('Xuất cho dự án', () => movementForm(material.id, 'out')),
+      button('Sửa vật liệu', () => materialForm(material))
+    ));
+    return card;
+  });
+  const lines = data.movements.slice().reverse().map(move => {
+    const material = data.materials.find(item => item.id === move.materialId);
+    const line = `${showDate(move.date)} · ${move.type === 'in' ? 'Nhập' : 'Xuất'} · ` +
+      `${material.name} · ${formatQty(move.quantity)} ${material.unit}`;
+    if (move.type === 'in') return line;
+    const project = data.projects.find(item => item.id === move.projectId);
+    const destination = project ? project.name : `${move.projectName} (đã xóa)`;
+    return `${line} · ${destination} · ${VND.format(move.cost)}`;
+  });
+  view.append(
+    cards.length ? group('grid', ...cards)
+      : group('stack', element('p', 'Chưa có vật liệu.', 'muted')),
+    group('card', element('h3', 'Lịch sử nhập xuất'),
+      entriesList(lines, 'Chưa có lần nhập hoặc xuất kho.'))
+  );
+}
+
+function openForm(title, definitions, action, updatePreview = null) {
+  document.querySelector('#form-title').textContent = title;
+  fields.replaceChildren();
+  formError.textContent = '';
+  preview.textContent = '';
+
+  for (const field of definitions) {
+    const label = element('label', field.label);
+    const input = document.createElement(field.options ? 'select' : 'input');
+    input.name = field.name;
+    input.required = field.required !== false;
+    if (field.options) {
+      for (const [value, caption] of field.options) {
+        const option = element('option', caption);
+        option.value = value;
+        input.append(option);
+      }
+    } else {
+      input.type = field.type || 'text';
+      if (input.type === 'number') {
+        input.min = field.min ?? 0;
+        input.step = field.step ?? 1;
+        if (field.max !== undefined) input.max = field.max;
+      }
+    }
+    if (field.value !== undefined) input.value = field.value;
+    label.append(input);
+    fields.append(label);
+  }
+
+  const originalData = rawData;
+  submitForm = () => {
+    assert(originalData === rawData,
+      'Dữ liệu đã thay đổi trong lúc mở biểu mẫu. Hãy đóng biểu mẫu và mở lại.');
+    action(new FormData(editor));
+  };
+  editor.oninput = () => {
+    formError.textContent = '';
+    if (updatePreview) updatePreview(new FormData(editor));
+  };
+  if (updatePreview) updatePreview(new FormData(editor));
+  dialog.showModal();
+}
+
+function requiredText(form, key, label) {
+  const value = String(form.get(key) ?? '').trim();
+  assert(value.length > 0, `Hãy nhập ${label}.`);
+  return value;
+}
+
+function integer(form, key, label, min = 0, max = Number.MAX_SAFE_INTEGER) {
+  const value = Number(requiredText(form, key, label));
+  assert(whole(value, min) && value <= max, `${label} phải là số nguyên hợp lệ.`);
+  return value;
+}
+
+function quantity(form, key, min = 0) {
+  const value = requiredText(form, key, 'số lượng');
+  assert(/^\d+(?:\.\d{1,3})?$/.test(value),
+    'Số lượng cần có tối đa ba chữ số thập phân.');
+  const [units, decimal = ''] = value.split('.');
+  const scaled = Number(units) * 1000 + Number(decimal.padEnd(3, '0'));
+  assert(whole(scaled, min), 'Số lượng nằm ngoài khoảng cho phép.');
+  return scaled;
+}
+
+function dateField(form, key) {
+  const value = form.get(key);
+  assert(validDate(value), 'Hãy nhập ngày hợp lệ.');
+  return value;
+}
+
+function projectForm(old = null) {
+  openForm(old ? 'Sửa dự án' : 'Thêm dự án', [
+    { name: 'name', label: 'Tên dự án', value: old?.name },
+    { name: 'client', label: 'Khách hàng', value: old?.client },
+    { name: 'start', label: 'Ngày bắt đầu', type: 'date', value: old?.start ?? today() },
+    { name: 'end', label: 'Ngày kết thúc dự kiến', type: 'date', value: old?.end ?? today() },
+    { name: 'budget', label: 'Ngân sách (₫)', type: 'number', value: old?.budget ?? 0 },
+    { name: 'status', label: 'Trạng thái', options: STATUS.map(value => [value, value]),
+      value: old?.status ?? STATUS[0] },
+    { name: 'progress', label: 'Tiến độ (%)', type: 'number', max: 100,
+      value: old?.progress ?? 0 }
+  ], form => {
+    const status = form.get('status');
+    const progress = integer(form, 'progress', 'Tiến độ', 0, 100);
+    const project = {
+      id: old?.id ?? id(),
+      name: requiredText(form, 'name', 'tên dự án'),
+      client: requiredText(form, 'client', 'tên khách hàng'),
+      start: dateField(form, 'start'),
+      end: dateField(form, 'end'),
+      budget: integer(form, 'budget', 'Ngân sách'),
+      status,
+      progress: status === STATUS[2] ? 100 : progress
+    };
+    assert(project.end >= project.start, 'Ngày kết thúc phải từ ngày bắt đầu trở đi.');
+    const projects = old ? data.projects.map(item => item.id === old.id ? project : item)
+      : data.projects.concat(project);
+    save(Object.assign({}, data, { projects }));
+    selectedProject = project.id;
+  });
+}
+
+function entryForm(projectId) {
+  openForm('Ghi thu chi', [
+    { name: 'type', label: 'Loại', options: [['income', 'Thu'], ['expense', 'Chi']] },
+    { name: 'date', label: 'Ngày', type: 'date', value: today() },
+    { name: 'amount', label: 'Số tiền (₫)', type: 'number', min: 1 },
+    { name: 'group', label: 'Nhóm' },
+    { name: 'note', label: 'Ghi chú (tùy chọn)', required: false }
+  ], form => {
+    const entry = {
+      id: id(),
+      projectId,
+      type: form.get('type'),
+      date: dateField(form, 'date'),
+      amount: integer(form, 'amount', 'Số tiền', 1),
+      group: requiredText(form, 'group', 'nhóm thu chi'),
+      note: String(form.get('note') ?? '').trim()
+    };
+    save(Object.assign({}, data, { entries: data.entries.concat(entry) }));
+  });
+}
+
+function materialForm(old = null) {
+  const definitions = [
+    { name: 'name', label: 'Tên vật liệu', value: old?.name },
+    { name: 'unit', label: 'Đơn vị', value: old?.unit },
+    { name: 'price', label: 'Đơn giá (₫)', type: 'number', value: old?.price ?? 0 },
+    { name: 'minimum', label: 'Ngưỡng sắp hết', type: 'number', step: .001,
+      value: old ? old.minimum / 1000 : 0 }
+  ];
+  if (!old) {
+    definitions.push({ name: 'opening', label: 'Tồn đầu kỳ', type: 'number', step: .001, value: 0 });
+  }
+
+  openForm(old ? 'Sửa vật liệu' : 'Thêm vật liệu', definitions, form => {
+    const material = {
+      id: old?.id ?? id(),
+      name: requiredText(form, 'name', 'tên vật liệu'),
+      unit: requiredText(form, 'unit', 'đơn vị'),
+      price: integer(form, 'price', 'Đơn giá'),
+      minimum: quantity(form, 'minimum')
+    };
+    const materials = old ? data.materials.map(item => item.id === old.id ? material : item)
+      : data.materials.concat(material);
+    const opening = old ? 0 : quantity(form, 'opening');
+    let movements = data.movements;
+    if (opening > 0) {
+      movements = movements.concat({
+        id: id(), materialId: material.id, type: 'in', date: today(), quantity: opening
+      });
+    }
+    save(Object.assign({}, data, { materials, movements }));
+  });
+}
+
+function movementForm(materialId, type) {
+  const material = data.materials.find(item => item.id === materialId);
+  const outgoing = type === 'out';
+  if (outgoing && data.projects.length === 0) {
+    setNotice('Hãy thêm một dự án trước khi xuất vật liệu.');
+    return;
+  }
+
+  const definitions = [
+    { name: 'date', label: 'Ngày', type: 'date', value: today() },
+    { name: 'quantity', label: `Số lượng (${material.unit})`, type: 'number',
+      min: .001, step: .001 }
+  ];
+  if (outgoing) {
+    definitions.push({ name: 'project', label: 'Dự án',
+      options: data.projects.map(project => [project.id, project.name]) });
+  }
+
+  openForm(`${outgoing ? 'Xuất kho' : 'Nhập kho'} · ${material.name}`, definitions, form => {
+    const amount = quantity(form, 'quantity', 1);
+    const move = {
+      id: id(), materialId, type, date: dateField(form, 'date'), quantity: amount
+    };
+    if (outgoing) {
+      assert(amount <= stock(materialId), 'Số lượng xuất vượt tồn kho.');
+      const project = data.projects.find(item => item.id === form.get('project'));
+      assert(project, 'Hãy chọn dự án nhận vật liệu.');
+      move.projectId = project.id;
+      move.projectName = project.name;
+      move.price = material.price;
+      move.cost = issueCost(amount, move.price);
+    }
+    save(Object.assign({}, data, { movements: data.movements.concat(move) }));
+  }, form => {
+    const balance = stock(materialId);
+    preview.textContent = `Tồn hiện tại ${formatQty(balance)} ${material.unit}.`;
+    if (!outgoing || !form.get('quantity')) return;
+    try {
+      const amount = quantity(form, 'quantity', 1);
+      assert(amount <= balance, 'Số lượng xuất vượt tồn kho.');
+      preview.textContent += ` Sau khi xuất còn ${formatQty(balance - amount)} ${material.unit}. ` +
+        `Chi phí ${VND.format(issueCost(amount, material.price))}.`;
+    } catch (error) {
+      preview.textContent += ` ${error.message}`;
+    }
+  });
+}
+
+function backupPage() {
+  view.append(
+    element('h2', 'Sao lưu'),
+    group('card',
+      element('p', 'Tải bản sao JSON để giữ dữ liệu hoặc chuyển sang thiết bị khác. ' +
+        'Khi nhập, bản sao sẽ thay thế dữ liệu đang lưu trên trình duyệt này.'),
+      group('actions',
+        button('Xuất bản sao lưu (JSON)', exportBackup, 'primary'),
+        button('Nhập bản sao lưu (JSON)', () => backupFile.click())
+      )
+    )
+  );
+}
+
+function exportBackup() {
+  if (!canReadStorage || (rawData !== null && !dataIsValid())) {
+    setNotice('Chưa thể xuất bản sao vì không đọc được dữ liệu đang lưu.');
+    return;
+  }
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `sao-luu-su-kien-${today()}.json`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+backupFile.addEventListener('change', async () => {
+  const file = backupFile.files[0];
+  backupFile.value = '';
+  if (!file) return;
+  try {
+    let candidate;
+    try {
+      candidate = JSON.parse(await file.text());
+    } catch {
+      throw new Error('Không đọc được tệp JSON. Hãy chọn bản sao đã xuất từ ứng dụng.');
+    }
+    validate(candidate);
+    if (!confirm(`Nhập bản sao có ${candidate.projects.length} dự án và ` +
+      `${candidate.materials.length} vật liệu? Dữ liệu hiện tại sẽ bị thay thế.`)) return;
+    save(candidate, true);
+    selectedProject = null;
+    setNotice('Đã nhập bản sao lưu.');
+    render();
+  } catch (error) {
+    setNotice(error.message);
+  }
+});
+
+editor.addEventListener('submit', event => {
+  event.preventDefault();
+  try {
+    submitForm();
+    dialog.close();
+    setNotice('Đã lưu.');
+    render();
+  } catch (error) {
+    formError.textContent = error.message;
+  }
+});
+
+document.querySelector('#cancel').addEventListener('click', () => dialog.close());
+
+for (const tab of document.querySelectorAll('[data-page]')) {
+  tab.addEventListener('click', () => {
+    page = tab.dataset.page;
+    if (page === 'projects') selectedProject = null;
+    setNotice('');
+    render();
+  });
+}
+
+window.addEventListener('storage', event => {
+  if (event.key !== null && event.key !== STORAGE_KEY) return;
+  loadData();
+  if (dialog.open) formError.textContent = 'Dữ liệu vừa thay đổi ở tab khác. Hãy mở lại biểu mẫu.';
+  render();
+});
+
+loadData();
+render();
+</script>
+</body>
+</html>
