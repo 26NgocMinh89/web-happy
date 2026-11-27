@@ -1,597 +1,804 @@
 <!doctype html>
 <html lang="vi">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Điều phối sự kiện</title>
-  <style>
-    :root {
-      color-scheme: light;
-      font: 100%/1.55 system-ui, sans-serif;
-      color: #172833;
-      background: #eef3f6;
-      --accent: #096657;
-      --border: #cad7df;
-      --danger: #a32636;
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; }
-    header { background: #122c3a; color: white; }
-    .shell { max-width: 72rem; margin: auto; padding: 1rem; }
-    header h1 { margin: 0 0 1rem; font-size: clamp(1.5rem, 5vw, 2.2rem); }
-    nav, .actions, .card-head {
-      display: flex;
-      flex-wrap: wrap;
-      gap: .6rem;
-      align-items: center;
-    }
-    .card-head { justify-content: space-between; }
-    h2, h3, p { margin: 0 0 .65rem; }
-    .card-head h2, .card-head h3 { margin: 0; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-      gap: .85rem;
-      margin: .85rem 0 1.2rem;
-    }
-    .card {
-      background: white;
-      border: 1px solid var(--border);
-      border-radius: .85rem;
-      padding: 1rem;
-      overflow-wrap: anywhere;
-    }
-    .stack { display: grid; gap: .85rem; margin: .85rem 0 1.2rem; }
-    .value { display: block; font-size: 1.35rem; font-weight: 750; }
-    .muted { color: #425c6a; }
-    .warn { color: var(--danger); font-weight: 700; }
-    button, input, select { font: inherit; }
-    button {
-      min-height: 2.75rem;
-      border: 1px solid var(--border);
-      border-radius: .55rem;
-      background: white;
-      color: #172833;
-      padding: .45rem .8rem;
-      cursor: pointer;
-    }
-    button.primary, nav [aria-current="page"] {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: white;
-    }
-    button.danger { color: var(--danger); }
-    button:focus-visible, input:focus-visible, select:focus-visible {
-      outline: 3px solid #317dc0;
-      outline-offset: 2px;
-    }
-    progress { width: 100%; height: .95rem; accent-color: var(--accent); }
-    .entries { list-style: none; padding: 0; margin: 0; }
-    .entries li { border-top: 1px solid var(--border); padding: .65rem 0; }
-    dialog {
-      width: min(35rem, calc(100% - 2rem));
-      max-height: 90dvh;
-      padding: 1.15rem;
-      border: 1px solid var(--border);
-      border-radius: .9rem;
-      color: inherit;
-    }
-    dialog::backdrop { background: #122c3ab3; }
-    .fields { display: grid; gap: .7rem; margin: .9rem 0; }
-    label { display: grid; gap: .2rem; font-weight: 600; }
-    input, select {
-      width: 100%;
-      min-width: 0;
-      min-height: 2.75rem;
-      padding: .45rem .55rem;
-      border: 1px solid #829ba9;
-      border-radius: .4rem;
-      background: white;
-      color: inherit;
-    }
-    #notice:empty, #form-error:empty, #preview:empty { display: none; }
-    #notice, #preview { padding: .65rem; background: #e2f1ed; border-radius: .5rem; }
-    @media (max-width: 35rem) {
-      .grid { grid-template-columns: 1fr; }
-      .actions > button { flex: 1 1 auto; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Điều phối sự kiện</title>
+<style>
+:root {
+  font: 100%/1.55 system-ui, sans-serif;
+  color: #19313d;
+  background: #eff4f5;
+  --green: #096859;
+  --line: #ccdbe0;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { background: #142e3b; color: white; }
+.wrap { max-width: 72rem; margin: auto; padding: 1rem; }
+h1, h2, h3, p { margin: 0 0 .65rem; }
+button, input, select, textarea { font: inherit; }
+button, input, select, textarea {
+  border: 1px solid #8ca1aa;
+  border-radius: .55rem;
+  min-height: 2.75rem;
+  padding: .45rem .75rem;
+  background: white;
+  color: inherit;
+}
+button { cursor: pointer; }
+nav button { color: #19313d; }
+.primary, nav button[aria-current] {
+  background: var(--green);
+  color: white;
+  border-color: var(--green);
+}
+.actions, .heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  align-items: center;
+}
+.heading { justify-content: space-between; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: .8rem;
+  margin: 1rem 0;
+}
+.card {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: .85rem;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+.strong { font-size: 1.4rem; font-weight: 750; display: block; }
+.muted { color: #475e69; }
+.warn { color: #a12638; font-weight: 700; }
+progress {
+  display: block;
+  width: 100%;
+  margin: 0 0 .75rem;
+  accent-color: var(--green);
+}
+dialog {
+  width: min(36rem, calc(100% - 2rem));
+  max-height: 90dvh;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: 1.1rem;
+  color: inherit;
+}
+dialog::backdrop { background: #142e3bb0; }
+label { display: grid; gap: .2rem; margin: .6rem 0; font-weight: 600; }
+label input, label select, label textarea { width: 100%; }
+textarea { min-height: 5rem; resize: vertical; }
+ul { padding-left: 1.3rem; margin: .4rem 0; }
+li + li { margin-top: .4rem; }
+#notice:empty, #error:empty, #preview:empty { display: none; }
+#notice, #preview { background: #e1f1eb; border-radius: .5rem; padding: .65rem; }
+
+/* Tổng quan và checklist tự chuyển sang bố cục một cột trên màn hình nhỏ. */
+.dashboard { display: grid; gap: 1rem; }
+.dashboard-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+}
+.dashboard-title h2 {
+  font-size: clamp(1.65rem, 4vw, 2.35rem);
+  letter-spacing: -.04em;
+  margin: 0;
+}
+.dashboard-title p { margin: 0; color: #475e69; }
+.finance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
+.finance .card { border-top: 3px solid #0b7665; }
+.finance .card:nth-child(2) { border-top-color: #a45b19; }
+.finance .card:nth-child(3) { border-top-color: #4b5fa9; }
+.finance .strong { font-size: clamp(1.2rem, 2.5vw, 1.8rem); margin-top: .35rem; }
+.dashboard-body {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.dashboard-side, .task-list { display: grid; gap: .75rem; }
+.counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .55rem;
+  margin: .75rem 0;
+}
+.count { background: #edf4f5; border-radius: .65rem; padding: .6rem .7rem; }
+.count strong { display: block; font-size: 1.25rem; }
+.project-row { padding: .85rem 0; border-top: 1px solid var(--line); }
+.project-row h4 { font-size: 1rem; margin: 0; }
+.project-row progress, .task-panel progress { margin: .35rem 0 .15rem; }
+.pill {
+  display: inline-block;
+  border-radius: 1rem;
+  padding: .16rem .55rem;
+  background: #e4f1ee;
+  color: #145549;
+  font-size: .875rem;
+  font-weight: 650;
+}
+.pill.warn { background: #f9e8ec; color: #952137; }
+.alert-list { display: grid; gap: .55rem; list-style: none; padding: 0; margin: .65rem 0; }
+.alert-list li {
+  border-left: 3px solid #cc8134;
+  background: #fff5e8;
+  padding: .5rem .65rem;
+  margin: 0;
+  border-radius: .25rem;
+}
+.task-panel { margin-bottom: 1rem; }
+.task-list { list-style: none; padding: 0; margin: 1rem 0 0; }
+.task-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .4rem .75rem;
+  padding: .65rem 0;
+  border-top: 1px solid var(--line);
+  margin: 0;
+}
+.task-label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .65rem;
+  align-items: start;
+  margin: 0;
+  cursor: pointer;
+}
+.task-label input {
+  width: 1.2rem;
+  height: 1.2rem;
+  min-height: 0;
+  margin: .2rem 0 0;
+  accent-color: var(--green);
+}
+.task-label:has(input:checked) strong { text-decoration: line-through; color: #475e69; }
+.task-label small {
+  display: block;
+  font-size: .875rem;
+  font-weight: 400;
+  margin-top: .25rem;
+  white-space: pre-wrap;
+}
+.task-actions button { padding: .3rem .55rem; min-height: 2.5rem; font-size: .875rem; }
+@media (max-width: 48rem) {
+  .dashboard-body { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 35rem) {
+  .finance, .task-row { grid-template-columns: minmax(0, 1fr); }
+  .task-actions { padding-left: 1.85rem; }
+}
+</style>
 </head>
 <body>
 <header>
-  <div class="shell">
+  <div class="wrap">
     <h1>Điều phối sự kiện</h1>
-    <nav aria-label="Điều hướng chính">
-      <button type="button" data-page="overview">Tổng quan</button>
-      <button type="button" data-page="projects">Dự án</button>
-      <button type="button" data-page="inventory">Kho</button>
-      <button type="button" data-page="backup">Sao lưu</button>
-    </nav>
+    <nav class="actions" aria-label="Điều hướng chính"></nav>
   </div>
 </header>
-<main class="shell">
+<main class="wrap">
   <p id="notice" role="status"></p>
   <div id="view"></div>
 </main>
-<dialog id="dialog" aria-labelledby="form-title">
-  <form id="editor">
-    <h2 id="form-title"></h2>
-    <div id="fields" class="fields"></div>
+<dialog aria-labelledby="editor-title">
+  <form>
+    <h2 id="editor-title"></h2>
+    <div id="fields"></div>
     <p id="preview" aria-live="polite"></p>
-    <p id="form-error" class="warn" role="alert"></p>
+    <p id="error" class="warn" role="alert"></p>
     <div class="actions">
       <button class="primary" type="submit">Lưu</button>
       <button id="cancel" type="button">Hủy</button>
     </div>
   </form>
 </dialog>
-<input id="backup-file" type="file" accept=".json,application/json" hidden>
+<input id="backup" type="file" accept=".json,application/json" hidden>
 
 <script>
 'use strict';
 
-const STORAGE_KEY = 'dieu-phoi-su-kien-v1';
-const STATUS = ['Chưa bắt đầu', 'Đang làm', 'Hoàn thành'];
-const VND = new Intl.NumberFormat('vi-VN', {
-  style: 'currency', currency: 'VND'
-});
-const QUANTITY = new Intl.NumberFormat('vi-VN', {
-  maximumFractionDigits: 3
-});
-const PERCENT = new Intl.NumberFormat('vi-VN', {
-  style: 'percent', maximumFractionDigits: 1
-});
+const key = 'dieu-phoi-su-kien-v1';
+const statuses = ['Chưa bắt đầu', 'Đang làm', 'Hoàn thành'];
+const done = statuses[2];
+const money = new Intl.NumberFormat('vi-VN', {style:'currency', currency:'VND'});
+const decimals = new Intl.NumberFormat('vi-VN', {maximumFractionDigits:3});
+const percent = new Intl.NumberFormat('vi-VN', {style:'percent', maximumFractionDigits:1});
+const get = selector => document.querySelector(selector);
+const view = get('#view');
+const dialog = get('dialog');
+const form = get('form');
+const fileInput = get('#backup');
 
-const view = document.querySelector('#view');
-const notice = document.querySelector('#notice');
-const dialog = document.querySelector('#dialog');
-const editor = document.querySelector('#editor');
-const fields = document.querySelector('#fields');
-const preview = document.querySelector('#preview');
-const formError = document.querySelector('#form-error');
-const backupFile = document.querySelector('#backup-file');
+const empty = () => ({version:1, projects:[], entries:[], materials:[], movements:[]});
+const qty = number => decimals.format(number / 1000);
+const vnd = number => money.format(number);
+const dateText = date => date.split('-').reverse().join('/');
+const today = () => {
+  const date = new Date();
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map(value => String(value).padStart(2, '0')).join('-');
+};
+const uid = () => Array.from(crypto.getRandomValues(new Uint32Array(4)),
+  number => number.toString(16).padStart(8, '0')).join('');
 
-let page = 'overview';
-let selectedProject = null;
-let data = emptyData();
-let rawData = null;
-let canReadStorage = true;
-let submitForm = null;
+let data = empty();
+let raw;
+let healthy = true;
+let page = 0;
+let selected = null;
+let pending;
 
-function emptyData() {
-  return { version: 1, projects: [], entries: [], materials: [], movements: [] };
-}
-
-function assert(condition, message) {
+function check(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-function today() {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
+const textOk = value => typeof value === 'string' && Boolean(value.trim());
+const intOk = (value, min = 0) => Number.isSafeInteger(value) && value >= min;
+
+function dateOk(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) {
+    return false;
+  }
+  const date = new Date(value + 'T00:00:00Z');
+  return !isNaN(date) && date.toISOString().slice(0, 10) === value;
 }
 
-function showDate(value) {
-  return value.split('-').reverse().join('/');
-}
-
-function validDate(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const parsed = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(parsed.getTime()) &&
-    parsed.toISOString().slice(0, 10) === value && value >= '0001-01-01';
-}
-
-function id() {
-  const bytes = new Uint32Array(4);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, value => value.toString(16).padStart(8, '0')).join('');
-}
-
-function hasText(value) {
-  return typeof value === 'string' && value.trim().length > 0;
-}
-
-function whole(value, min = 0) {
-  return Number.isSafeInteger(value) && value >= min;
-}
-
-// Số lượng được lưu theo phần nghìn để tránh sai số khi cộng/trừ tồn kho.
-function formatQty(value) {
-  return QUANTITY.format(value / 1000);
-}
-
+// Số lượng được lưu theo phần nghìn để tránh sai số khi cộng trừ tồn kho.
 function stock(materialId, source = data) {
-  return source.movements
-    .filter(move => move.materialId === materialId)
-    .reduce((balance, move) =>
-      balance + (move.type === 'in' ? move.quantity : -move.quantity), 0);
+  return source.movements.reduce((balance, move) => {
+    if (move.materialId !== materialId) return balance;
+    return balance + (move.type === 'in' ? move.quantity : -move.quantity);
+  }, 0);
 }
 
 function issueCost(quantity, price) {
-  const rounded = (BigInt(quantity) * BigInt(price) + 500n) / 1000n;
-  assert(rounded <= BigInt(Number.MAX_SAFE_INTEGER), 'Chi phí xuất kho vượt giới hạn.');
-  return Number(rounded);
+  const amount = Number((BigInt(quantity) * BigInt(price) + 500n) / 1000n);
+  check(intOk(amount), 'Chi phí xuất kho vượt giới hạn.');
+  return amount;
 }
 
-function addMoney(sum, amount) {
-  const result = sum + amount;
-  assert(whole(result), 'Tổng số tiền vượt giới hạn.');
-  return result;
-}
-
-// Một lần xuất được lưu đúng một lần. Tổng chi đọc trực tiếp từ lịch sử kho.
-function totals(projectId, source = data) {
+// Mỗi lần xuất kho được tính một lần theo đơn giá tại thời điểm xuất.
+function totals(source, include) {
   let income = 0;
   let expense = 0;
   for (const entry of source.entries) {
-    if (projectId !== null && entry.projectId !== projectId) continue;
-    if (entry.type === 'income') income = addMoney(income, entry.amount);
-    else expense = addMoney(expense, entry.amount);
+    if (!include(entry.projectId)) continue;
+    if (entry.type === 'income') income += entry.amount;
+    else expense += entry.amount;
   }
-  for (const movement of source.movements) {
-    if (movement.type !== 'out' || movement.projectId === null) continue;
-    if (projectId !== null && movement.projectId !== projectId) continue;
-    expense = addMoney(expense, movement.cost);
+  for (const move of source.movements) {
+    if (move.type === 'out' && move.projectId !== null && include(move.projectId)) {
+      expense += move.cost;
+    }
   }
-  return { income, expense, profit: income - expense };
+  check(intOk(income) && intOk(expense), 'Tổng tiền vượt giới hạn.');
+  return {income, expense, profit:income - expense};
 }
 
-function completedProfit(source = data) {
-  let income = 0;
-  let expense = 0;
-  for (const project of source.projects.filter(project => project.status === STATUS[2])) {
-    const result = totals(project.id, source);
-    income = addMoney(income, result.income);
-    expense = addMoney(expense, result.expense);
-  }
-  return income - expense;
+// Dự án cũ chưa có checklist vẫn dùng tiến độ nhập tay.
+const projectTasks = project => project.tasks ?? [];
+
+function taskSummary(project) {
+  const tasks = projectTasks(project);
+  const finished = tasks.filter(task => task.finished).length;
+  return {
+    finished,
+    total: tasks.length,
+    progress: tasks.length ? Math.floor(finished * 100 / tasks.length) : project.progress
+  };
 }
 
-// Kiểm tra cả cấu trúc tệp, liên kết dữ liệu và tồn kho từng lần nhập/xuất.
+const overdue = (date, finished, current = today()) =>
+  Boolean(date && date < current && !finished);
+
+// Kiểm tra dữ liệu trước khi lưu hoặc nhập bản sao JSON.
 function validate(source) {
-  assert(source && source.version === 1, 'Phiên bản bản sao lưu không được hỗ trợ.');
+  check(source?.version === 1, 'Phiên bản bản sao lưu không hợp lệ.');
   const ids = new Set();
-  for (const key of ['projects', 'entries', 'materials', 'movements']) {
-    assert(Array.isArray(source[key]), `Thiếu danh sách ${key} trong dữ liệu.`);
-    for (const row of source[key]) {
-      assert(row && hasText(row.id) && !ids.has(row.id), 'Có mã bản ghi trống hoặc trùng.');
-      ids.add(row.id);
+  for (const name of ['projects', 'entries', 'materials', 'movements']) {
+    check(Array.isArray(source[name]), 'Thiếu danh sách dữ liệu.');
+    for (const item of source[name]) {
+      check(textOk(item?.id) && !ids.has(item.id), 'Có mã bản ghi bị thiếu hoặc trùng.');
+      ids.add(item.id);
     }
   }
 
   const projects = new Set();
+  const balances = new Map();
+
   for (const p of source.projects) {
-    assert(hasText(p.name) && hasText(p.client) && validDate(p.start) &&
-      validDate(p.end) && p.end >= p.start && whole(p.budget) &&
-      STATUS.includes(p.status) && whole(p.progress) && p.progress <= 100 &&
-      (p.status !== STATUS[2] || p.progress === 100), 'Có dự án không hợp lệ.');
+    check(textOk(p.name) && textOk(p.client) && dateOk(p.start) && dateOk(p.end) &&
+      p.start <= p.end && intOk(p.budget) && statuses.includes(p.status) &&
+      intOk(p.progress) && p.progress <= 100 && (p.status !== done || p.progress === 100),
+      'Có dự án không hợp lệ.');
+
+    if (p.tasks !== undefined) {
+      check(Array.isArray(p.tasks), 'Danh sách đầu việc không hợp lệ.');
+      for (const task of p.tasks) {
+        check(textOk(task?.id) && !ids.has(task.id) && textOk(task.title) &&
+          typeof task.owner === 'string' && typeof task.notes === 'string' &&
+          (task.due === '' || dateOk(task.due)) && typeof task.finished === 'boolean',
+          'Có đầu việc không hợp lệ hoặc trùng mã.');
+        ids.add(task.id);
+      }
+      const summary = taskSummary(p);
+      check(p.status !== done || summary.finished === summary.total,
+        'Dự án hoàn thành vẫn còn đầu việc chưa xong.');
+    }
     projects.add(p.id);
   }
 
   for (const entry of source.entries) {
-    assert(projects.has(entry.projectId) &&
-      ['income', 'expense'].includes(entry.type) && validDate(entry.date) &&
-      whole(entry.amount, 1) && hasText(entry.group) &&
+    check(projects.has(entry.projectId) && ['income', 'expense'].includes(entry.type) &&
+      dateOk(entry.date) && intOk(entry.amount, 1) && textOk(entry.group) &&
       typeof entry.note === 'string', 'Có khoản thu chi không hợp lệ.');
   }
 
-  const balances = new Map();
-  for (const material of source.materials) {
-    assert(hasText(material.name) && hasText(material.unit) && whole(material.price) &&
-      whole(material.minimum), 'Có vật liệu không hợp lệ.');
-    balances.set(material.id, 0);
+  for (const m of source.materials) {
+    check(textOk(m.name) && textOk(m.unit) && intOk(m.price) && intOk(m.minimum),
+      'Có vật liệu không hợp lệ.');
+    balances.set(m.id, 0);
   }
 
   for (const move of source.movements) {
-    assert(balances.has(move.materialId) && ['in', 'out'].includes(move.type) &&
-      validDate(move.date) && whole(move.quantity, 1), 'Có lần nhập/xuất không hợp lệ.');
-    const before = balances.get(move.materialId);
-    const after = before + (move.type === 'in' ? move.quantity : -move.quantity);
-    assert(whole(after), 'Lịch sử kho có lượng xuất vượt tồn hoặc số lượng quá lớn.');
+    check(balances.has(move.materialId) && dateOk(move.date) && intOk(move.quantity, 1) &&
+      ['in', 'out'].includes(move.type), 'Có lần nhập xuất không hợp lệ.');
+    const balance = balances.get(move.materialId) +
+      (move.type === 'in' ? move.quantity : -move.quantity);
+    check(intOk(balance), 'Số lượng xuất vượt tồn kho hoặc tổng tồn quá lớn.');
     if (move.type === 'out') {
-      assert((move.projectId === null || projects.has(move.projectId)) &&
-        hasText(move.projectName) && whole(move.price) &&
-        move.cost === issueCost(move.quantity, move.price), 'Có chi phí xuất kho không hợp lệ.');
+      check((move.projectId === null || projects.has(move.projectId)) &&
+        textOk(move.projectName) && intOk(move.price) &&
+        move.cost === issueCost(move.quantity, move.price),
+        'Có chi phí xuất kho không hợp lệ.');
     }
-    balances.set(move.materialId, after);
+    balances.set(move.materialId, balance);
   }
 
-  totals(null, source);
+  totals(source, () => true);
   return source;
 }
 
-function setNotice(message) {
-  notice.textContent = message;
+function notice(message) {
+  get('#notice').textContent = message;
 }
 
-function loadData() {
+function load() {
   try {
-    rawData = localStorage.getItem(STORAGE_KEY);
-    canReadStorage = true;
+    raw = localStorage.getItem(key);
+    data = raw === null ? empty() : validate(JSON.parse(raw));
+    healthy = true;
   } catch {
-    canReadStorage = false;
-    setNotice('Trình duyệt đang chặn bộ nhớ. Hãy mở tệp bằng trình duyệt cho phép lưu dữ liệu.');
-    return;
-  }
-  try {
-    data = rawData === null ? emptyData() : validate(JSON.parse(rawData));
-  } catch {
-    data = emptyData();
-    setNotice('Dữ liệu đang lưu bị lỗi. Hãy vào Sao lưu để nhập một bản sao hợp lệ.');
+    data = empty();
+    healthy = false;
+    notice('Không đọc được dữ liệu đã lưu. Kiểm tra quyền lưu của trình duyệt hoặc nhập bản sao hợp lệ.');
   }
 }
 
-// Chỉ cập nhật màn hình sau khi trình duyệt đã lưu thành công toàn bộ thay đổi.
-function save(next, replacing = false) {
+function save(next, replace = false) {
   validate(next);
-  assert(canReadStorage, 'Trình duyệt chưa cho phép lưu dữ liệu.');
+  check(healthy || replace, 'Hãy nhập bản sao hợp lệ trước khi lưu dữ liệu mới.');
   let current;
   try {
-    current = localStorage.getItem(STORAGE_KEY);
+    current = localStorage.getItem(key);
   } catch {
-    throw new Error('Không đọc được bộ nhớ trình duyệt.');
+    throw new Error('Trình duyệt đang chặn bộ nhớ.');
   }
-  if (current !== rawData) {
-    loadData();
+  if (raw !== undefined && current !== raw) {
+    load();
     render();
-    throw new Error('Dữ liệu vừa đổi ở tab khác. Hãy đóng biểu mẫu và mở lại để lấy dữ liệu mới.');
+    throw new Error('Dữ liệu vừa thay đổi ở tab khác. Hãy mở lại biểu mẫu.');
   }
-  assert(replacing || rawData === null || dataIsValid(),
-    'Dữ liệu đang lưu bị lỗi. Hãy nhập một bản sao hợp lệ trước khi tiếp tục.');
   const serialized = JSON.stringify(next);
   try {
-    localStorage.setItem(STORAGE_KEY, serialized);
+    localStorage.setItem(key, serialized);
   } catch {
-    throw new Error('Không lưu được. Bộ nhớ trình duyệt có thể đã đầy hoặc bị chặn.');
+    throw new Error('Không lưu được vào bộ nhớ trình duyệt.');
   }
-  rawData = serialized;
+  raw = serialized;
   data = next;
+  healthy = true;
 }
 
-function dataIsValid() {
-  try {
-    validate(JSON.parse(rawData));
-    return true;
-  } catch {
-    return false;
-  }
+function update(action) {
+  const next = JSON.parse(JSON.stringify(data));
+  action(next);
+  save(next);
 }
 
-// Dùng textContent để nội dung do người dùng nhập luôn được hiển thị như văn bản.
-function element(tag, value = '', className = '') {
-  const node = document.createElement(tag);
-  node.textContent = value;
-  if (className) node.className = className;
-  return node;
-}
-
-function button(label, action, className = '') {
-  const node = element('button', label, className);
-  node.type = 'button';
-  node.addEventListener('click', action);
-  return node;
+// Hiển thị nội dung người dùng nhập dưới dạng văn bản.
+function node(tag, content = '', className = '') {
+  const result = document.createElement(tag);
+  result.textContent = content;
+  result.className = className;
+  return result;
 }
 
 function group(className, ...children) {
-  const node = element('div', '', className);
-  node.append(...children);
-  return node;
+  const result = node('div', '', className);
+  result.append(...children);
+  return result;
+}
+
+function button(label, action, className = '') {
+  const control = node('button', label, className);
+  control.type = 'button';
+  control.onclick = action;
+  return control;
+}
+
+function list(rows, emptyMessage) {
+  if (!rows.length) return node('p', emptyMessage, 'muted');
+  const result = node('ul');
+  result.append(...rows.map(row => node('li', row)));
+  return result;
 }
 
 function metric(label, value) {
-  return group('card', element('span', label), element('strong', value, 'value'));
+  return group('card', node('span', label), node('strong', value, 'strong'));
 }
 
-function entriesList(lines, emptyText) {
-  if (lines.length === 0) return element('p', emptyText, 'muted');
-  const list = element('ul', '', 'entries');
-  for (const line of lines) list.append(element('li', line));
-  return list;
+function heading(title, action) {
+  return group('heading', node('h2', title), action);
 }
+
+const screens = ['Tổng quan', 'Dự án', 'Kho', 'Sao lưu'];
+const tabs = screens.map((title, index) => button(title, () => {
+  page = index;
+  if (index === 1) selected = null;
+  if (healthy) notice('');
+  render();
+}));
+get('nav').append(...tabs);
 
 function render() {
-  for (const tab of document.querySelectorAll('[data-page]')) {
-    if (tab.dataset.page === page) tab.setAttribute('aria-current', 'page');
+  tabs.forEach((tab, index) => {
+    if (index === page) tab.setAttribute('aria-current', 'page');
     else tab.removeAttribute('aria-current');
-  }
+  });
   view.replaceChildren();
-  if (page === 'overview') overview();
-  if (page === 'projects') projectPage();
-  if (page === 'inventory') inventory();
-  if (page === 'backup') backupPage();
+  [overview, projectsView, inventory, backupView][page]();
+}
+
+function openProject(id) {
+  page = 1;
+  selected = id;
+  if (healthy) notice('');
+  render();
 }
 
 function overview() {
-  const result = totals(null);
-  const metrics = STATUS.map(status =>
-    metric(status, data.projects.filter(project => project.status === status).length));
-  metrics.push(metric('Tổng thu', VND.format(result.income)));
-  metrics.push(metric('Tổng chi', VND.format(result.expense)));
-  metrics.push(metric('Lợi nhuận dự án hoàn thành', VND.format(completedProfit())));
+  const all = totals(data, () => true);
+  const current = today();
+  const completed = new Set(data.projects.filter(p => p.status === done).map(p => p.id));
 
-  const low = data.materials.filter(material => stock(material.id) <= material.minimum);
-  const lines = low.map(material =>
-    `${material.name} · Còn ${formatQty(stock(material.id))} ${material.unit}`);
-  view.append(
-    element('h2', 'Tổng quan'),
-    group('grid', ...metrics),
-    group('card', element('h3', 'Vật liệu sắp hết'),
-      entriesList(lines, 'Chưa có vật liệu chạm ngưỡng cảnh báo.'))
-  );
-}
+  const low = data.materials.map(material => ({material, balance:stock(material.id)}))
+    .filter(({material, balance}) => balance <= material.minimum);
+  const lateTasks = data.projects.flatMap(project => projectTasks(project)
+    .filter(task => overdue(task.due, task.finished, current))
+    .map(task => ({project, task})))
+    .sort((a, b) => a.task.due.localeCompare(b.task.due));
 
-function projectProgress(project) {
-  const bar = document.createElement('progress');
-  bar.max = 100;
-  bar.value = project.progress;
-  bar.setAttribute('aria-label', `Tiến độ ${project.progress}%`);
-  const content = group('', element('p', `Tiến độ ${project.progress}%`), bar);
-  if (project.status !== STATUS[2] && project.end < today()) {
-    content.append(element('p', 'Trễ hạn', 'warn'));
-  }
-  return content;
-}
+  const counts = statuses.map(status => group('count',
+    node('strong', data.projects.filter(p => p.status === status).length),
+    node('span', status)));
 
-function projectPage() {
-  const project = data.projects.find(item => item.id === selectedProject);
-  if (project) {
-    projectDetail(project);
-    return;
-  }
+  const ordered = data.projects.slice().sort((a, b) =>
+    Number(a.status === done) - Number(b.status === done) || a.end.localeCompare(b.end));
 
-  view.append(group('card-head', element('h2', 'Dự án'),
-    button('Thêm dự án', () => projectForm(), 'primary')));
-  const cards = data.projects.map(item => group('card',
-    element('h3', item.name),
-    element('p', `${item.client} · ${item.status}`, 'muted'),
-    element('p', `${showDate(item.start)} đến ${showDate(item.end)}`),
-    projectProgress(item),
-    button('Mở dự án', () => {
-      selectedProject = item.id;
+  const projects = group('card',
+    group('heading', node('h3', 'Tiến độ dự án'), button('Quản lý dự án', () => {
+      page = 1;
+      selected = null;
       render();
-    })
-  ));
-  view.append(cards.length
-    ? group('grid', ...cards)
-    : group('stack', element('p', 'Chưa có dự án. Bấm Thêm dự án để bắt đầu.', 'muted')));
-}
+    })),
+    group('counts', ...counts));
 
-function projectDetail(project) {
-  const result = totals(project.id);
-  const metrics = [
-    metric('Tổng thu', VND.format(result.income)),
-    metric('Tổng chi', VND.format(result.expense))
-  ];
+  for (const project of ordered) {
+    const summary = taskSummary(project);
+    const late = overdue(project.end, project.status === done, current);
+    const label = summary.progress + '%' + (summary.total
+      ? ' · ' + summary.finished + '/' + summary.total + ' đầu việc' : '');
+    projects.append(group('project-row',
+      group('heading', node('h4', project.name),
+        node('span', late ? 'Trễ hạn' : project.status, late ? 'pill warn' : 'pill')),
+      node('p', project.client + ' · Hạn ' + dateText(project.end), 'muted'),
+      progressBar(project.name, summary.progress),
+      group('heading', node('span', label, 'muted'),
+        button('Mở dự án', () => openProject(project.id)))));
+  }
+  if (!ordered.length) projects.append(node('p', 'Chưa có dự án để theo dõi.', 'muted'));
 
-  if (project.status === STATUS[2]) {
-    metrics.push(metric('Lợi nhuận', VND.format(result.profit)));
-    metrics.push(metric('Tỷ lệ lợi nhuận', result.income
-      ? PERCENT.format(result.profit / result.income)
-      : 'Không áp dụng'));
+  const tasks = group('card', node('h3', 'Đầu việc quá hạn'));
+  if (lateTasks.length) {
+    const taskList = node('ul', '', 'alert-list');
+    for (const {project, task} of lateTasks) {
+      const row = node('li');
+      row.append(node('strong', task.title),
+        node('p', project.name + ' · ' + dateText(task.due), 'muted'),
+        button('Mở dự án', () => openProject(project.id)));
+      taskList.append(row);
+    }
+    tasks.append(taskList);
+  } else {
+    tasks.append(node('p', 'Không có đầu việc quá hạn.', 'muted'));
   }
 
-  const records = data.entries.filter(entry => entry.projectId === project.id).map(entry => ({
+  const inventoryAlerts = group('card', node('h3', 'Vật liệu sắp hết'));
+  if (low.length) {
+    const stockList = list(low.map(({material, balance}) =>
+      material.name + ' · Còn ' + qty(balance) + ' ' + material.unit), '');
+    stockList.className = 'alert-list';
+    inventoryAlerts.append(stockList, button('Mở kho', () => {
+      page = 2;
+      render();
+    }));
+  } else {
+    inventoryAlerts.append(node('p', 'Tồn kho chưa chạm ngưỡng cảnh báo.', 'muted'));
+  }
+
+  view.append(group('dashboard',
+    group('dashboard-title', node('h2', 'Tổng quan điều hành'), node('p', 'Ngày ' + dateText(current))),
+    group('finance', metric('Tổng thu', vnd(all.income)), metric('Tổng chi', vnd(all.expense)),
+      metric('Lợi nhuận dự án hoàn thành', vnd(totals(data, id => completed.has(id)).profit))),
+    group('dashboard-body', projects, group('dashboard-side', tasks, inventoryAlerts))));
+}
+
+function progressBar(name, value) {
+  const bar = node('progress');
+  bar.max = 100;
+  bar.value = value;
+  bar.setAttribute('aria-label', 'Tiến độ ' + name);
+  return bar;
+}
+
+function progressView(p) {
+  const summary = taskSummary(p);
+  const label = 'Tiến độ ' + summary.progress + '%' + (summary.total
+    ? ' · ' + summary.finished + '/' + summary.total + ' đầu việc' : '');
+  const result = group('', node('p', label), progressBar(p.name, summary.progress));
+  if (overdue(p.end, p.status === done)) result.append(node('p', 'Trễ hạn', 'warn'));
+  return result;
+}
+
+function projectsView() {
+  const project = data.projects.find(p => p.id === selected);
+  if (project) return projectDetail(project);
+
+  const cards = data.projects.map(p => group('card', node('h3', p.name),
+    node('p', p.client + ' · ' + p.status),
+    node('p', dateText(p.start) + ' đến ' + dateText(p.end)),
+    progressView(p), button('Mở dự án', () => openProject(p.id))));
+
+  view.append(heading('Dự án', button('Thêm dự án', () => projectForm(), 'primary')),
+    group('grid', ...cards));
+  if (!cards.length) view.append(node('p', 'Chưa có dự án.', 'muted'));
+}
+
+function projectDetail(p) {
+  const result = totals(data, id => id === p.id);
+  const metrics = [metric('Tổng thu', vnd(result.income)), metric('Tổng chi', vnd(result.expense))];
+  if (p.status === done) {
+    metrics.push(metric('Lợi nhuận', vnd(result.profit)),
+      metric('Tỷ lệ lợi nhuận', result.income
+        ? percent.format(result.profit / result.income) : 'Không áp dụng'));
+  }
+
+  const rows = data.entries.filter(entry => entry.projectId === p.id).map(entry => ({
     date: entry.date,
-    text: `${entry.type === 'income' ? 'Thu' : 'Chi'} · ${VND.format(entry.amount)} · ` +
-      entry.group + (entry.note.trim() ? ` · ${entry.note}` : '')
+    label: [entry.type === 'income' ? 'Thu' : 'Chi', vnd(entry.amount), entry.group, entry.note]
+      .filter(Boolean).join(' · ')
   }));
-  for (const move of data.movements.filter(item =>
-    item.type === 'out' && item.projectId === project.id)) {
-    const material = data.materials.find(item => item.id === move.materialId);
-    records.push({
+  for (const move of data.movements.filter(move => move.type === 'out' && move.projectId === p.id)) {
+    const material = data.materials.find(m => m.id === move.materialId);
+    rows.push({
       date: move.date,
-      text: `Chi kho · ${VND.format(move.cost)} · ${material.name} · ` +
-        `${formatQty(move.quantity)} ${material.unit}`
+      label: ['Chi kho', vnd(move.cost), material.name, qty(move.quantity) + ' ' + material.unit].join(' · ')
     });
   }
-  records.sort((a, b) => b.date.localeCompare(a.date));
+  rows.sort((a, b) => b.date.localeCompare(a.date));
 
-  view.append(
-    button('Tất cả dự án', () => {
-      selectedProject = null;
+  view.append(button('Tất cả dự án', () => {
+      selected = null;
       render();
     }),
-    group('stack', group('card',
-      element('h2', project.name),
-      element('p', `${project.client} · ${project.status}`, 'muted'),
-      element('p', `${showDate(project.start)} đến ${showDate(project.end)}`),
-      element('p', `Ngân sách ${VND.format(project.budget)}`),
-      projectProgress(project),
-      group('actions',
-        button('Ghi thu chi', () => entryForm(project.id), 'primary'),
-        button('Sửa dự án', () => projectForm(project)),
-        button('Xóa dự án', () => deleteProject(project), 'danger')
-      )
-    )),
-    group('grid', ...metrics),
-    group('card', element('h3', 'Lịch sử thu chi'),
-      entriesList(records.map(record => `${showDate(record.date)} · ${record.text}`),
-        'Chưa có giao dịch.'))
-  );
+    group('grid', group('card', node('h2', p.name), node('p', p.client + ' · ' + p.status),
+      node('p', dateText(p.start) + ' đến ' + dateText(p.end)),
+      node('p', 'Ngân sách ' + vnd(p.budget)), progressView(p),
+      group('actions', button('Ghi thu chi', () => entryForm(p.id), 'primary'),
+        button('Sửa dự án', () => projectForm(p)),
+        button('Xóa dự án', () => removeProject(p), 'warn')))),
+    checklist(p), group('grid', ...metrics),
+    group('card', node('h3', 'Lịch sử thu chi'),
+      list(rows.map(row => dateText(row.date) + ' · ' + row.label), 'Chưa có giao dịch.')));
 }
 
-function deleteProject(project) {
-  const message = `Xóa dự án “${project.name}” và các khoản thu chi nhập tay? ` +
-    'Lịch sử xuất kho và số lượng tồn sẽ được giữ.';
-  if (!confirm(message)) return;
+function checklist(project) {
+  const tasks = projectTasks(project);
+  const summary = taskSummary(project);
+  const panel = group('card task-panel', heading('Kế hoạch công việc',
+    button('Thêm đầu việc', () => taskForm(project), 'primary')));
+  if (!tasks.length) {
+    panel.append(node('p', 'Thêm đầu việc để theo dõi tiến độ tự động.', 'muted'));
+    return panel;
+  }
+
+  panel.append(node('p', summary.finished + '/' + summary.total +
+    ' đầu việc hoàn thành · ' + summary.progress + '%'),
+    progressBar('kế hoạch công việc', summary.progress));
+
+  const rows = node('ul', '', 'task-list');
+  for (const task of tasks) {
+    const checkbox = node('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = task.finished;
+    checkbox.setAttribute('aria-label', task.title);
+    checkbox.onchange = () => toggleTask(project.id, task.id, checkbox);
+
+    const label = node('label', '', 'task-label');
+    const details = group('', node('strong', task.title));
+    const metadata = [task.owner, task.due ? 'Hạn ' + dateText(task.due) : ''].filter(Boolean);
+    if (metadata.length) details.append(node('small', metadata.join(' · '), 'muted'));
+    if (overdue(task.due, task.finished)) details.append(node('small', 'Quá hạn', 'warn'));
+    if (task.notes) details.append(node('small', task.notes));
+    label.append(checkbox, details);
+
+    const edit = button('Sửa', () => taskForm(project, task));
+    edit.setAttribute('aria-label', 'Sửa ' + task.title);
+    const remove = button('Xóa', () => removeTask(project.id, task));
+    remove.setAttribute('aria-label', 'Xóa ' + task.title);
+
+    const row = node('li', '', 'task-row');
+    row.dataset.task = task.id;
+    row.append(label, group('actions task-actions', edit, remove));
+    rows.append(row);
+  }
+  panel.append(rows);
+  return panel;
+}
+
+function changeTasks(projectId, action) {
+  update(next => {
+    const project = next.projects.find(item => item.id === projectId);
+    check(project, 'Dự án không còn tồn tại.');
+    project.tasks = projectTasks(project);
+    action(project.tasks);
+
+    // Mở lại dự án đã hoàn thành nếu có đầu việc chưa xong.
+    if (project.status === done && project.tasks.some(task => !task.finished)) {
+      project.status = statuses[1];
+      project.progress = 0;
+    }
+  });
+}
+
+function toggleTask(projectId, taskId, checkbox) {
+  const finished = checkbox.checked;
   try {
-    save({
-      version: 1,
-      projects: data.projects.filter(item => item.id !== project.id),
-      entries: data.entries.filter(item => item.projectId !== project.id),
-      materials: data.materials,
-      movements: data.movements.map(move => move.projectId === project.id
-        ? Object.assign({}, move, { projectId: null, projectName: project.name })
-        : move)
+    changeTasks(projectId, tasks => {
+      const task = tasks.find(task => task.id === taskId);
+      check(task, 'Đầu việc không còn tồn tại.');
+      task.finished = finished;
     });
-    selectedProject = null;
-    setNotice('Đã xóa dự án.');
+    render();
+    for (const row of view.querySelectorAll('[data-task]')) {
+      if (row.dataset.task === taskId) row.querySelector('input').focus();
+    }
+  } catch (error) {
+    checkbox.checked = !finished;
+    notice(error.message);
+  }
+}
+
+function removeTask(projectId, task) {
+  if (!confirm('Xóa đầu việc “' + task.title + '”?')) return;
+  try {
+    changeTasks(projectId, tasks => {
+      const index = tasks.findIndex(item => item.id === task.id);
+      check(index >= 0, 'Đầu việc không còn tồn tại.');
+      tasks.splice(index, 1);
+    });
+    notice('Đã xóa đầu việc.');
     render();
   } catch (error) {
-    setNotice(error.message);
+    notice(error.message);
+  }
+}
+
+function taskForm(project, old) {
+  openEditor(old ? 'Sửa đầu việc' : 'Thêm đầu việc', [
+    field('title', 'Tên đầu việc', {value:old?.title}),
+    field('owner', 'Người phụ trách (tùy chọn)', {value:old?.owner, required:false}),
+    field('due', 'Ngày đến hạn (tùy chọn)', {type:'date', value:old?.due, required:false}),
+    field('notes', 'Ghi chú (tùy chọn)', {multiline:true, value:old?.notes, required:false})
+  ], values => changeTasks(project.id, tasks => put(tasks, {
+    id: old?.id ?? uid(),
+    title: required(values, 'title', 'tên đầu việc'),
+    owner: String(values.get('owner')).trim(),
+    due: String(values.get('due')),
+    notes: String(values.get('notes')).trim(),
+    finished: old?.finished ?? false
+  })));
+}
+
+function removeProject(p) {
+  if (!confirm('Xóa dự án, đầu việc và thu chi nhập tay? Lịch sử xuất và số tồn sẽ được giữ.')) return;
+  try {
+    update(next => {
+      next.projects = next.projects.filter(item => item.id !== p.id);
+      next.entries = next.entries.filter(item => item.projectId !== p.id);
+      for (const move of next.movements.filter(item => item.projectId === p.id)) {
+        move.projectId = null;
+        move.projectName = p.name;
+      }
+    });
+    selected = null;
+    notice('Đã xóa dự án.');
+    render();
+  } catch (error) {
+    notice(error.message);
   }
 }
 
 function inventory() {
-  view.append(group('card-head', element('h2', 'Kho'),
-    button('Thêm vật liệu', () => materialForm(), 'primary')));
+  const cards = data.materials.map(m => {
+    const balance = stock(m.id);
+    const low = balance <= m.minimum;
+    return group('card', node('h3', m.name),
+      node('p', 'Tồn ' + qty(balance) + ' ' + m.unit + (low ? ' · Sắp hết' : ''), low ? 'warn' : ''),
+      node('p', 'Đơn giá ' + vnd(m.price) + ' / ' + m.unit),
+      node('p', 'Ngưỡng cảnh báo ' + qty(m.minimum) + ' ' + m.unit),
+      group('actions', button('Nhập kho', () => movementForm(m, 'in')),
+        button('Xuất cho dự án', () => movementForm(m, 'out')),
+        button('Sửa vật liệu', () => materialForm(m))));
+  });
 
-  const cards = data.materials.map(material => {
-    const balance = stock(material.id);
-    const card = group('card',
-      element('h3', material.name),
-      element('p', `Tồn ${formatQty(balance)} ${material.unit}`,
-        balance <= material.minimum ? 'warn' : ''),
-      element('p', `Đơn giá ${VND.format(material.price)} / ${material.unit}`),
-      element('p', `Ngưỡng cảnh báo ${formatQty(material.minimum)} ${material.unit}`, 'muted')
-    );
-    if (balance <= material.minimum) card.append(element('p', 'Sắp hết', 'warn'));
-    card.append(group('actions',
-      button('Nhập kho', () => movementForm(material.id, 'in')),
-      button('Xuất cho dự án', () => movementForm(material.id, 'out')),
-      button('Sửa vật liệu', () => materialForm(material))
-    ));
-    return card;
+  const rows = data.movements.slice().reverse().map(move => {
+    const m = data.materials.find(m => m.id === move.materialId);
+    const parts = [
+      dateText(move.date), move.type === 'in' ? 'Nhập' : 'Xuất', m.name,
+      qty(move.quantity) + ' ' + m.unit
+    ];
+    if (move.type === 'out') {
+      const p = data.projects.find(p => p.id === move.projectId);
+      parts.push(p?.name ?? move.projectName + ' (đã xóa)', vnd(move.cost));
+    }
+    return parts.join(' · ');
   });
-  const lines = data.movements.slice().reverse().map(move => {
-    const material = data.materials.find(item => item.id === move.materialId);
-    const line = `${showDate(move.date)} · ${move.type === 'in' ? 'Nhập' : 'Xuất'} · ` +
-      `${material.name} · ${formatQty(move.quantity)} ${material.unit}`;
-    if (move.type === 'in') return line;
-    const project = data.projects.find(item => item.id === move.projectId);
-    const destination = project ? project.name : `${move.projectName} (đã xóa)`;
-    return `${line} · ${destination} · ${VND.format(move.cost)}`;
-  });
-  view.append(
-    cards.length ? group('grid', ...cards)
-      : group('stack', element('p', 'Chưa có vật liệu.', 'muted')),
-    group('card', element('h3', 'Lịch sử nhập xuất'),
-      entriesList(lines, 'Chưa có lần nhập hoặc xuất kho.'))
-  );
+
+  view.append(heading('Kho', button('Thêm vật liệu', () => materialForm(), 'primary')),
+    group('grid', ...cards),
+    group('card', node('h3', 'Lịch sử nhập xuất'), list(rows, 'Chưa có lần nhập hoặc xuất kho.')));
 }
 
-function openForm(title, definitions, action, updatePreview = null) {
-  document.querySelector('#form-title').textContent = title;
-  fields.replaceChildren();
-  formError.textContent = '';
-  preview.textContent = '';
+function openEditor(title, fields, action, preview) {
+  get('#editor-title').textContent = title;
+  get('#fields').replaceChildren();
+  get('#error').textContent = '';
 
-  for (const field of definitions) {
-    const label = element('label', field.label);
-    const input = document.createElement(field.options ? 'select' : 'input');
+  for (const field of fields) {
+    const label = node('label', field.label);
+    const input = node(field.options ? 'select' : field.multiline ? 'textarea' : 'input');
     input.name = field.name;
     input.required = field.required !== false;
     if (field.options) {
-      for (const [value, caption] of field.options) {
-        const option = element('option', caption);
+      for (const [value, name] of field.options) {
+        const option = node('option', name);
         option.value = value;
         input.append(option);
       }
-    } else {
-      input.type = field.type || 'text';
+    } else if (!field.multiline) {
+      input.type = field.type ?? 'text';
       if (input.type === 'number') {
         input.min = field.min ?? 0;
         input.step = field.step ?? 1;
@@ -600,269 +807,242 @@ function openForm(title, definitions, action, updatePreview = null) {
     }
     if (field.value !== undefined) input.value = field.value;
     label.append(input);
-    fields.append(label);
+    get('#fields').append(label);
   }
 
-  const originalData = rawData;
-  submitForm = () => {
-    assert(originalData === rawData,
-      'Dữ liệu đã thay đổi trong lúc mở biểu mẫu. Hãy đóng biểu mẫu và mở lại.');
-    action(new FormData(editor));
+  const original = raw;
+  pending = values => {
+    check(raw === original, 'Dữ liệu đã thay đổi. Hãy đóng và mở lại biểu mẫu.');
+    action(values);
   };
-  editor.oninput = () => {
-    formError.textContent = '';
-    if (updatePreview) updatePreview(new FormData(editor));
+  form.oninput = () => {
+    get('#error').textContent = '';
+    get('#preview').textContent = preview ? preview(new FormData(form)) : '';
   };
-  if (updatePreview) updatePreview(new FormData(editor));
+  form.oninput();
   dialog.showModal();
 }
 
-function requiredText(form, key, label) {
-  const value = String(form.get(key) ?? '').trim();
-  assert(value.length > 0, `Hãy nhập ${label}.`);
+const field = (name, label, options = {}) => ({name, label, ...options});
+const numberField = (name, label, value, options = {}) =>
+  field(name, label, {type:'number', value, ...options});
+const dayField = (name, label, value = today()) => field(name, label, {type:'date', value});
+
+function required(values, key, label) {
+  const value = String(values.get(key) ?? '').trim();
+  check(value, 'Hãy nhập ' + label + '.');
   return value;
 }
 
-function integer(form, key, label, min = 0, max = Number.MAX_SAFE_INTEGER) {
-  const value = Number(requiredText(form, key, label));
-  assert(whole(value, min) && value <= max, `${label} phải là số nguyên hợp lệ.`);
+function integer(values, key, label, min = 0, max = Number.MAX_SAFE_INTEGER) {
+  const value = Number(required(values, key, label));
+  check(intOk(value, min) && value <= max, label + ' nằm ngoài khoảng cho phép.');
   return value;
 }
 
-function quantity(form, key, min = 0) {
-  const value = requiredText(form, key, 'số lượng');
-  assert(/^\d+(?:\.\d{1,3})?$/.test(value),
-    'Số lượng cần có tối đa ba chữ số thập phân.');
-  const [units, decimal = ''] = value.split('.');
-  const scaled = Number(units) * 1000 + Number(decimal.padEnd(3, '0'));
-  assert(whole(scaled, min), 'Số lượng nằm ngoài khoảng cho phép.');
+function quantity(values, key, min = 0) {
+  const value = required(values, key, 'số lượng').replace(',', '.');
+  check(/^\d+(?:\.\d{1,3})?$/.test(value), 'Số lượng cần có tối đa ba chữ số thập phân.');
+  const [units, fraction = ''] = value.split('.');
+  const scaled = Number(units) * 1000 + Number(fraction.padEnd(3, '0'));
+  check(intOk(scaled, min), 'Số lượng nằm ngoài khoảng cho phép.');
   return scaled;
 }
 
-function dateField(form, key) {
-  const value = form.get(key);
-  assert(validDate(value), 'Hãy nhập ngày hợp lệ.');
-  return value;
+function put(records, record) {
+  const index = records.findIndex(item => item.id === record.id);
+  if (index === -1) records.push(record);
+  else records[index] = record;
 }
 
-function projectForm(old = null) {
-  openForm(old ? 'Sửa dự án' : 'Thêm dự án', [
-    { name: 'name', label: 'Tên dự án', value: old?.name },
-    { name: 'client', label: 'Khách hàng', value: old?.client },
-    { name: 'start', label: 'Ngày bắt đầu', type: 'date', value: old?.start ?? today() },
-    { name: 'end', label: 'Ngày kết thúc dự kiến', type: 'date', value: old?.end ?? today() },
-    { name: 'budget', label: 'Ngân sách (₫)', type: 'number', value: old?.budget ?? 0 },
-    { name: 'status', label: 'Trạng thái', options: STATUS.map(value => [value, value]),
-      value: old?.status ?? STATUS[0] },
-    { name: 'progress', label: 'Tiến độ (%)', type: 'number', max: 100,
-      value: old?.progress ?? 0 }
-  ], form => {
-    const status = form.get('status');
-    const progress = integer(form, 'progress', 'Tiến độ', 0, 100);
-    const project = {
-      id: old?.id ?? id(),
-      name: requiredText(form, 'name', 'tên dự án'),
-      client: requiredText(form, 'client', 'tên khách hàng'),
-      start: dateField(form, 'start'),
-      end: dateField(form, 'end'),
-      budget: integer(form, 'budget', 'Ngân sách'),
-      status,
-      progress: status === STATUS[2] ? 100 : progress
+function projectForm(old) {
+  const usesChecklist = old && projectTasks(old).length > 0;
+  const fields = [
+    field('name', 'Tên dự án', {value:old?.name}),
+    field('client', 'Khách hàng', {value:old?.client}),
+    dayField('start', 'Ngày bắt đầu', old?.start),
+    dayField('end', 'Ngày kết thúc dự kiến', old?.end),
+    numberField('budget', 'Ngân sách (₫)', old?.budget ?? 0),
+    field('status', 'Trạng thái', {options:statuses.map(s => [s, s]), value:old?.status})
+  ];
+  if (!usesChecklist) fields.push(numberField('progress', 'Tiến độ (%)', old?.progress ?? 0, {max:100}));
+
+  openEditor(old ? 'Sửa dự án' : 'Thêm dự án', fields, values => {
+    const p = {
+      id: old?.id ?? uid(),
+      name: required(values, 'name', 'tên dự án'),
+      client: required(values, 'client', 'khách hàng'),
+      start: values.get('start'),
+      end: values.get('end'),
+      budget: integer(values, 'budget', 'Ngân sách'),
+      status: values.get('status'),
+      progress: usesChecklist ? old.progress : integer(values, 'progress', 'Tiến độ', 0, 100)
     };
-    assert(project.end >= project.start, 'Ngày kết thúc phải từ ngày bắt đầu trở đi.');
-    const projects = old ? data.projects.map(item => item.id === old.id ? project : item)
-      : data.projects.concat(project);
-    save(Object.assign({}, data, { projects }));
-    selectedProject = project.id;
+    if (old?.tasks) p.tasks = old.tasks;
+    check(p.status !== done || projectTasks(p).every(task => task.finished),
+      'Hãy hoàn thành tất cả đầu việc trước khi đóng dự án.');
+    check(p.start <= p.end, 'Ngày kết thúc phải từ ngày bắt đầu trở đi.');
+    if (p.status === done) p.progress = 100;
+    update(next => put(next.projects, p));
+    selected = p.id;
   });
 }
 
 function entryForm(projectId) {
-  openForm('Ghi thu chi', [
-    { name: 'type', label: 'Loại', options: [['income', 'Thu'], ['expense', 'Chi']] },
-    { name: 'date', label: 'Ngày', type: 'date', value: today() },
-    { name: 'amount', label: 'Số tiền (₫)', type: 'number', min: 1 },
-    { name: 'group', label: 'Nhóm' },
-    { name: 'note', label: 'Ghi chú (tùy chọn)', required: false }
-  ], form => {
-    const entry = {
-      id: id(),
-      projectId,
-      type: form.get('type'),
-      date: dateField(form, 'date'),
-      amount: integer(form, 'amount', 'Số tiền', 1),
-      group: requiredText(form, 'group', 'nhóm thu chi'),
-      note: String(form.get('note') ?? '').trim()
-    };
-    save(Object.assign({}, data, { entries: data.entries.concat(entry) }));
-  });
+  openEditor('Ghi thu chi', [
+    field('type', 'Loại', {options:[['income', 'Thu'], ['expense', 'Chi']]}),
+    dayField('date', 'Ngày'),
+    numberField('amount', 'Số tiền (₫)', undefined, {min:1}),
+    field('group', 'Nhóm'),
+    field('note', 'Ghi chú (tùy chọn)', {required:false})
+  ], values => update(next => next.entries.push({
+    id: uid(),
+    projectId,
+    type: values.get('type'),
+    date: values.get('date'),
+    amount: integer(values, 'amount', 'Số tiền', 1),
+    group: required(values, 'group', 'nhóm'),
+    note: String(values.get('note') ?? '').trim()
+  })));
 }
 
-function materialForm(old = null) {
-  const definitions = [
-    { name: 'name', label: 'Tên vật liệu', value: old?.name },
-    { name: 'unit', label: 'Đơn vị', value: old?.unit },
-    { name: 'price', label: 'Đơn giá (₫)', type: 'number', value: old?.price ?? 0 },
-    { name: 'minimum', label: 'Ngưỡng sắp hết', type: 'number', step: .001,
-      value: old ? old.minimum / 1000 : 0 }
+function materialForm(old) {
+  const fields = [
+    field('name', 'Tên vật liệu', {value:old?.name}),
+    field('unit', 'Đơn vị', {value:old?.unit}),
+    numberField('price', 'Đơn giá (₫)', old?.price ?? 0),
+    numberField('minimum', 'Ngưỡng sắp hết', (old?.minimum ?? 0) / 1000, {step:.001})
   ];
-  if (!old) {
-    definitions.push({ name: 'opening', label: 'Tồn đầu kỳ', type: 'number', step: .001, value: 0 });
-  }
+  if (!old) fields.push(numberField('opening', 'Tồn đầu kỳ', 0, {step:.001}));
 
-  openForm(old ? 'Sửa vật liệu' : 'Thêm vật liệu', definitions, form => {
-    const material = {
-      id: old?.id ?? id(),
-      name: requiredText(form, 'name', 'tên vật liệu'),
-      unit: requiredText(form, 'unit', 'đơn vị'),
-      price: integer(form, 'price', 'Đơn giá'),
-      minimum: quantity(form, 'minimum')
+  openEditor(old ? 'Sửa vật liệu' : 'Thêm vật liệu', fields, values => update(next => {
+    const m = {
+      id: old?.id ?? uid(),
+      name: required(values, 'name', 'tên vật liệu'),
+      unit: required(values, 'unit', 'đơn vị'),
+      price: integer(values, 'price', 'Đơn giá'),
+      minimum: quantity(values, 'minimum')
     };
-    const materials = old ? data.materials.map(item => item.id === old.id ? material : item)
-      : data.materials.concat(material);
-    const opening = old ? 0 : quantity(form, 'opening');
-    let movements = data.movements;
-    if (opening > 0) {
-      movements = movements.concat({
-        id: id(), materialId: material.id, type: 'in', date: today(), quantity: opening
+    put(next.materials, m);
+    const opening = old ? 0 : quantity(values, 'opening');
+    if (opening) {
+      next.movements.push({
+        id:uid(), materialId:m.id, type:'in', date:today(), quantity:opening
       });
     }
-    save(Object.assign({}, data, { materials, movements }));
-  });
+  }));
 }
 
-function movementForm(materialId, type) {
-  const material = data.materials.find(item => item.id === materialId);
+function movementForm(m, type) {
   const outgoing = type === 'out';
-  if (outgoing && data.projects.length === 0) {
-    setNotice('Hãy thêm một dự án trước khi xuất vật liệu.');
-    return;
-  }
+  if (outgoing && !data.projects.length) return notice('Hãy thêm dự án trước khi xuất kho.');
 
-  const definitions = [
-    { name: 'date', label: 'Ngày', type: 'date', value: today() },
-    { name: 'quantity', label: `Số lượng (${material.unit})`, type: 'number',
-      min: .001, step: .001 }
+  const fields = [
+    dayField('date', 'Ngày'),
+    numberField('quantity', 'Số lượng (' + m.unit + ')', undefined, {min:.001, step:.001})
   ];
   if (outgoing) {
-    definitions.push({ name: 'project', label: 'Dự án',
-      options: data.projects.map(project => [project.id, project.name]) });
+    fields.push(field('project', 'Dự án', {
+      options:[['', 'Chọn dự án'], ...data.projects.map(p => [p.id, p.name])]
+    }));
   }
 
-  openForm(`${outgoing ? 'Xuất kho' : 'Nhập kho'} · ${material.name}`, definitions, form => {
-    const amount = quantity(form, 'quantity', 1);
-    const move = {
-      id: id(), materialId, type, date: dateField(form, 'date'), quantity: amount
-    };
-    if (outgoing) {
-      assert(amount <= stock(materialId), 'Số lượng xuất vượt tồn kho.');
-      const project = data.projects.find(item => item.id === form.get('project'));
-      assert(project, 'Hãy chọn dự án nhận vật liệu.');
-      move.projectId = project.id;
-      move.projectName = project.name;
-      move.price = material.price;
-      move.cost = issueCost(amount, move.price);
-    }
-    save(Object.assign({}, data, { movements: data.movements.concat(move) }));
-  }, form => {
-    const balance = stock(materialId);
-    preview.textContent = `Tồn hiện tại ${formatQty(balance)} ${material.unit}.`;
-    if (!outgoing || !form.get('quantity')) return;
-    try {
-      const amount = quantity(form, 'quantity', 1);
-      assert(amount <= balance, 'Số lượng xuất vượt tồn kho.');
-      preview.textContent += ` Sau khi xuất còn ${formatQty(balance - amount)} ${material.unit}. ` +
-        `Chi phí ${VND.format(issueCost(amount, material.price))}.`;
-    } catch (error) {
-      preview.textContent += ` ${error.message}`;
-    }
-  });
+  openEditor((outgoing ? 'Xuất kho' : 'Nhập kho') + ' · ' + m.name, fields,
+    values => update(next => {
+      const amount = quantity(values, 'quantity', 1);
+      const move = {
+        id:uid(), materialId:m.id, type, date:values.get('date'), quantity:amount
+      };
+      if (outgoing) {
+        check(amount <= stock(m.id, next), 'Số lượng xuất vượt tồn kho.');
+        const project = next.projects.find(p => p.id === values.get('project'));
+        check(project, 'Hãy chọn dự án.');
+        Object.assign(move, {
+          projectId:project.id, projectName:project.name,
+          price:m.price, cost:issueCost(amount, m.price)
+        });
+      }
+      next.movements.push(move);
+    }), values => {
+      const balance = stock(m.id);
+      const text = 'Tồn hiện tại ' + qty(balance) + ' ' + m.unit + '.';
+      if (!outgoing || !values.get('quantity')) return text;
+      try {
+        const amount = quantity(values, 'quantity', 1);
+        check(amount <= balance, 'Số lượng xuất vượt tồn kho.');
+        return text + ' Sau khi xuất còn ' + qty(balance - amount) + ' ' + m.unit +
+          '. Chi phí ' + vnd(issueCost(amount, m.price)) + '.';
+      } catch (error) {
+        return text + ' ' + error.message;
+      }
+    });
 }
 
-function backupPage() {
-  view.append(
-    element('h2', 'Sao lưu'),
-    group('card',
-      element('p', 'Tải bản sao JSON để giữ dữ liệu hoặc chuyển sang thiết bị khác. ' +
-        'Khi nhập, bản sao sẽ thay thế dữ liệu đang lưu trên trình duyệt này.'),
-      group('actions',
-        button('Xuất bản sao lưu (JSON)', exportBackup, 'primary'),
-        button('Nhập bản sao lưu (JSON)', () => backupFile.click())
-      )
-    )
-  );
+function backupView() {
+  view.append(node('h2', 'Sao lưu'), group('card',
+    node('p', 'Nhập bản sao sẽ thay thế dữ liệu hiện tại trên trình duyệt này.'),
+    group('actions', button('Xuất bản sao lưu (JSON)', exportBackup, 'primary'),
+      button('Nhập bản sao lưu (JSON)', () => fileInput.click()))));
 }
 
 function exportBackup() {
-  if (!canReadStorage || (rawData !== null && !dataIsValid())) {
-    setNotice('Chưa thể xuất bản sao vì không đọc được dữ liệu đang lưu.');
-    return;
-  }
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
+  if (!healthy) return notice('Chưa thể xuất vì không đọc được dữ liệu đang lưu.');
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {
+    type:'application/json'
+  }));
+  const link = node('a');
   link.href = url;
-  link.download = `sao-luu-su-kien-${today()}.json`;
+  link.download = 'sao-luu-su-kien-' + today() + '.json';
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-backupFile.addEventListener('change', async () => {
-  const file = backupFile.files[0];
-  backupFile.value = '';
+fileInput.onchange = async () => {
+  const file = fileInput.files[0];
+  fileInput.value = '';
   if (!file) return;
   try {
-    let candidate;
+    let next;
     try {
-      candidate = JSON.parse(await file.text());
+      next = JSON.parse(await file.text());
     } catch {
-      throw new Error('Không đọc được tệp JSON. Hãy chọn bản sao đã xuất từ ứng dụng.');
+      throw new Error('Không đọc được tệp JSON.');
     }
-    validate(candidate);
-    if (!confirm(`Nhập bản sao có ${candidate.projects.length} dự án và ` +
-      `${candidate.materials.length} vật liệu? Dữ liệu hiện tại sẽ bị thay thế.`)) return;
-    save(candidate, true);
-    selectedProject = null;
-    setNotice('Đã nhập bản sao lưu.');
+    validate(next);
+    if (!confirm('Nhập bản sao và thay thế toàn bộ dữ liệu hiện tại?')) return;
+    save(next, true);
+    selected = null;
+    notice('Đã nhập bản sao lưu.');
     render();
   } catch (error) {
-    setNotice(error.message);
+    notice(error.message);
   }
-});
+};
 
-editor.addEventListener('submit', event => {
+form.onsubmit = event => {
   event.preventDefault();
   try {
-    submitForm();
+    pending(new FormData(form));
     dialog.close();
-    setNotice('Đã lưu.');
+    notice('Đã lưu.');
     render();
   } catch (error) {
-    formError.textContent = error.message;
+    get('#error').textContent = error.message;
   }
-});
+};
 
-document.querySelector('#cancel').addEventListener('click', () => dialog.close());
-
-for (const tab of document.querySelectorAll('[data-page]')) {
-  tab.addEventListener('click', () => {
-    page = tab.dataset.page;
-    if (page === 'projects') selectedProject = null;
-    setNotice('');
-    render();
-  });
-}
+get('#cancel').onclick = () => dialog.close();
 
 window.addEventListener('storage', event => {
-  if (event.key !== null && event.key !== STORAGE_KEY) return;
-  loadData();
-  if (dialog.open) formError.textContent = 'Dữ liệu vừa thay đổi ở tab khác. Hãy mở lại biểu mẫu.';
+  if (event.key !== null && event.key !== key) return;
+  load();
   render();
+  if (dialog.open) get('#error').textContent = 'Dữ liệu đã thay đổi. Hãy đóng và mở lại biểu mẫu.';
 });
 
-loadData();
+load();
 render();
 </script>
 </body>
